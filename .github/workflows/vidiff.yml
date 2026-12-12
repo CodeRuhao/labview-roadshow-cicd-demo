@@ -1,0 +1,67 @@
+# VIDiff：PR 中改动的每个 VI，用 LabVIEWCLI CreateComparisonReport 生成图形化比较报告（HTML）。
+# 改编自 NI 官方示例 ni/labview-for-containers 的 vidiff-linux-container.yml。
+# 本仓库为私有仓库 + GitHub Free，无法使用 Pages，报告以 Actions 产物交付；
+# 改为公开仓库后可增加 Pages 发布步骤，在浏览器中直接打开。
+name: VIDiff
+
+on:
+  pull_request:
+    paths: ['**/*.vi', '**/*.ctl']
+
+permissions:
+  contents: read
+
+env:
+  LV_IMAGE: nationalinstruments/labview:2026q3-linux
+  LV_YEAR: "2026"
+  NI_EXAMPLES_SHA: 2afb30b23bdb144368ee36d5f5ca33c06f800a98
+
+jobs:
+  vidiff:
+    name: VI 比较报告（LabVIEW 容器）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: pr
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - name: 获取 NI vidiff 脚本
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/ni/labview-for-containers.git ni
+          git -C ni sparse-checkout set examples/cicd-examples/helper-scripts/vidiff
+          git -C ni checkout "$NI_EXAMPLES_SHA"
+      - name: 找出改动的 VI
+        id: changed
+        run: |
+          cd pr
+          git diff --name-only ${{ github.event.pull_request.base.sha }} HEAD -- '*.vi' '*.ctl' > ../changed.txt
+          cat ../changed.txt
+          echo "count=$(grep -c . ../changed.txt || true)" >> "$GITHUB_OUTPUT"
+      - name: 拉取 LabVIEW 容器镜像
+        if: steps.changed.outputs.count != '0'
+        run: docker pull "$LV_IMAGE"
+      - name: CreateComparisonReport
+        if: steps.changed.outputs.count != '0'
+        run: |
+          mapfile -t vis < changed.txt
+          docker run --rm -e LV_YEAR -v "$GITHUB_WORKSPACE/pr:/workspace" -v "$GITHUB_WORKSPACE/base:/workspace-base" \
+            -v "$GITHUB_WORKSPACE/ni/examples/cicd-examples/helper-scripts/vidiff:/ni-helper" \
+            "$LV_IMAGE" bash /ni-helper/vidiff.sh "${vis[@]}"
+      - name: 写入 Job Summary
+        if: always() && steps.changed.outputs.count != '0'
+        run: |
+          {
+            echo "## VIDiff 报告"
+            echo "下载本次运行的 **vidiff-report** 产物，解压后用浏览器打开 HTML。"
+            echo
+            ls pr/vidiff-reports 2>/dev/null | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.changed.outputs.count != '0'
+        with:
+          name: vidiff-report-pr${{ github.event.pull_request.number }}
+          path: pr/vidiff-reports/

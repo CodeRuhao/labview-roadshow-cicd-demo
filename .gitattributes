@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.yml text eol=lf
+*.vi binary
+*.ctl binary
+*.lvproj -text
+*.lvlib -text

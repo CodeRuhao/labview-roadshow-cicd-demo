@@ -1,0 +1,6 @@
+*.aliases
+*.lvlps
+.*.UserState/
+.dragon/
+vi-snapshots/
+vidiff-reports/
