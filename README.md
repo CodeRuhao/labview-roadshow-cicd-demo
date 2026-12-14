@@ -26,12 +26,13 @@ GitHub hosted runner 不带 LabVIEW，也不附带 LabVIEW 许可。LabVIEW 相�
 
 ## 查看 VI 和 diff
 
-本仓库为私有仓库，账号为 GitHub Free，不能使用 GitHub Pages。所以报告以 Actions 产物形式提供：
-打开 Actions 运行记录，下载 `vi-snapshots-*` 或 `vidiff-report-*`，解压后用浏览器打开 HTML。
+在线浏览 VI：<https://coderuhao.github.io/labview-roadshow-cicd-demo/>
 
-改为公开仓库后（`gh repo edit <owner>/<repo> --visibility public --accept-visibility-change-consequences`），
-可以把这些 HTML 发布到 GitHub Pages 在线查看，或直接安装 NI 的
-[LabVIEW-CI-CD-Toolkit](https://github.com/ni/LabVIEW-CI-CD-Toolkit)（仪表盘 + VI Browser + VIDiff）。
+每次推送到 `main`，`LabVIEW CI` 的 VI 快照 job 为每个 VI 生成前面板 + 框图 HTML，
+随后 `pages` job 把它们发布到 GitHub Pages。PR 中的 `vi-snapshots-*` 和 `vidiff-report-*`
+仍以 Actions 产物形式提供：打开运行记录，下载后解压，用浏览器打开 HTML。
+
+也可以直接安装 NI 的 [LabVIEW-CI-CD-Toolkit](https://github.com/ni/LabVIEW-CI-CD-Toolkit)（仪表盘 + VI Browser + VIDiff）。
 
 ## 本地运行静态检查
 

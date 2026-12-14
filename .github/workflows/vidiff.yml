@@ -1,7 +1,6 @@
 # VIDiff：PR 中改动的每个 VI，用 LabVIEWCLI CreateComparisonReport 生成图形化比较报告（HTML）。
 # 改编自 NI 官方示例 ni/labview-for-containers 的 vidiff-linux-container.yml。
-# 本仓库为私有仓库 + GitHub Free，无法使用 Pages，报告以 Actions 产物交付；
-# 改为公开仓库后可增加 Pages 发布步骤，在浏览器中直接打开。
+# PR 的比较报告以 Actions 产物交付；main 上的 VI 快照由 LabVIEW CI 发布到 GitHub Pages。
 name: VIDiff
 
 on:

@@ -76,3 +76,28 @@ jobs:
         with:
           name: vi-snapshots-${{ github.sha }}
           path: vi-snapshots/
+
+  pages:
+    name: 发布 VI 浏览页面（GitHub Pages）
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: vi-snapshots
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vi-snapshots-${{ github.sha }}
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
