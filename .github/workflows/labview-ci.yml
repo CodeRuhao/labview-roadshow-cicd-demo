@@ -78,11 +78,13 @@ jobs:
           path: vi-snapshots/
 
   pages:
-    name: 发布 VI 浏览页面（GitHub Pages）
+    name: 发布 VI 浏览器（GitHub Pages）
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: vi-snapshots
+    needs: static-check
     runs-on: ubuntu-latest
     permissions:
+      contents: read
+      pull-requests: read
       pages: write
       id-token: write
     concurrency:
@@ -92,12 +94,48 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: vi-snapshots-${{ github.sha }}
-          path: site
+          fetch-depth: 0
+      - run: echo "WORK=$RUNNER_TEMP/vi-gallery" >> "$GITHUB_ENV"
+      - name: 获取 NI PrintToSingleFileHtml 操作
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/ni/labview-for-containers.git "$RUNNER_TEMP/ni"
+          git -C "$RUNNER_TEMP/ni" sparse-checkout set examples/cicd-examples/helper-scripts/vidiff
+          git -C "$RUNNER_TEMP/ni" checkout "$NI_EXAMPLES_SHA"
+      # 快照按 VI 的 git blob SHA 缓存：内容没变的 VI 不再渲染
+      - uses: actions/cache@v4
+        with:
+          path: .vi-store
+          key: vi-store-v1-${{ github.sha }}
+          restore-keys: vi-store-v1-
+      - name: 选出提交和需要渲染的 VI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr list --state open --json number,title,headRefName,url > "$RUNNER_TEMP/prs.json"
+          python3 tools/ci/vi_gallery.py prepare --work "$WORK" --store .vi-store --prs "$RUNNER_TEMP/prs.json"
+      - name: 渲染新的 VI 快照（LabVIEW 容器）
+        run: |
+          shopt -s nullglob
+          jobs=("$WORK"/jobs/*.tsv)
+          if [ ${#jobs[@]} -eq 0 ]; then echo "所有 VI 快照均命中缓存"; exit 0; fi
+          docker pull "$LV_IMAGE"
+          # 每个提交用一个新容器，避免同名 lvlib 的不同版本在 LabVIEW 内存里串用
+          for job in "${jobs[@]}"; do
+            docker run --rm -e LV_YEAR -v "$GITHUB_WORKSPACE:/workspace" -v "$WORK/wt:/wt" \
+              -v "$WORK/jobs:/jobs:ro" -v "$WORK/raw:/raw" \
+              -v "$RUNNER_TEMP/ni/examples/cicd-examples/helper-scripts/vidiff:/ni-helper" \
+              "$LV_IMAGE" bash /workspace/tools/ci/render_worklist.sh "/jobs/$(basename "$job")" /raw
+          done
+      - name: 生成 VI 浏览器站点
+        run: |
+          python3 tools/ci/vi_gallery.py ingest --work "$WORK" --store .vi-store
+          python3 tools/ci/vi_gallery.py publish --work "$WORK" --store .vi-store --viewer pages/vi-browser \
+            --out "$RUNNER_TEMP/site" --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git worktree prune
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: ${{ runner.temp }}/site
       - id: deployment
         uses: actions/deploy-pages@v4
