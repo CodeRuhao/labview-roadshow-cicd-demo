@@ -400,12 +400,16 @@ button.sub-item:hover { border-color: var(--accent); box-shadow: var(--shadow); 
   .resizer { display: none; }
   .sidebar {
     position: fixed; top: var(--top-h); bottom: 0; left: 0; width: min(86vw, 340px); z-index: 20;
-    transform: translateX(-102%); transition: transform .22s ease; box-shadow: var(--shadow-lg);
+    transform: translateX(-102%); visibility: hidden; transition: transform .22s ease, visibility .22s;
+    box-shadow: var(--shadow-lg);
   }
-  .sidebar.open { transform: none; }
+  .sidebar.open { transform: none; visibility: visible; }
+  .topbar { gap: 6px; padding: 0 10px; }
+  .topbar > .spacer { display: none; }
   .brand-text small { display: none; }
-  .commit-picker { margin-left: 4px; flex: 1; }
-  .commit-btn { width: 100%; }
+  .commit-picker { margin-left: 4px; flex: 1; min-width: 0; }
+  .commit-btn { width: 100%; max-width: none; }
+  .commit-btn code { overflow: hidden; text-overflow: ellipsis; }
   .commit-msg { display: none; }
   .commit-btn .chev { margin-left: auto; }
   .stage { flex-direction: column; }
