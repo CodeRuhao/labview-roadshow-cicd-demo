@@ -685,9 +685,18 @@
     }
     actual() { this.zoomCenter(1 / this.s); }
     apply() {
-      for (const it of this.items) {
-        it.paper.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.s})`;
-        it.el.classList.toggle('pixel', this.s >= 2);
+      const dpr = window.devicePixelRatio || 1;
+      const snap = (value) => Math.round(value * dpr) / dpr;
+      const origins = this.items.map(({ el }) => {
+        const rect = el.getBoundingClientRect();
+        return { x: rect.left + el.clientLeft, y: rect.top + el.clientTop };
+      });
+      for (const [i, it] of this.items.entries()) {
+        const origin = origins[i];
+        const x = snap(origin.x + this.x) - origin.x;
+        const y = snap(origin.y + this.y) - origin.y;
+        it.paper.style.transform = `translate(${x}px, ${y}px) scale(${this.s})`;
+        it.el.classList.toggle('pixel', this.s >= 1);
       }
       $('#zoomPct').textContent = Math.round(this.s * 100) + '%';
     }

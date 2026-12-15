@@ -328,7 +328,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 .canvas .paper {
   position: absolute; left: 0; top: 0; transform-origin: 0 0;
   background: #fff; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 8px 30px rgba(0,0,0,.18);
-  will-change: transform;
 }
 .canvas .paper img { display: block; user-select: none; -webkit-user-drag: none; }
 .canvas.pixel .paper img { image-rendering: pixelated; }
